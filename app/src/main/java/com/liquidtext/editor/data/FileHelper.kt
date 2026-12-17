@@ -28,9 +28,9 @@ object FileHelper {
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             context.contentResolver.takePersistableUriPermission(uri, flags)
         } catch (_: SecurityException) {
-            // Some document providers only grant temporary session permissions.
+            // Provider grants session-scoped permissions only.
         } catch (_: IllegalArgumentException) {
-            // Non-persistable URI scheme (e.g. file://).
+            // Non-persistable URI scheme.
         }
     }
 
@@ -40,14 +40,10 @@ object FileHelper {
         inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 
-    /**
-     * Overwrites (rewrites) the exact target file URI in place.
-     * Uses mode "wt" (write + truncate) to guarantee no stale trailing bytes remain.
-     */
     fun rewriteText(context: Context, uri: Uri, content: String): Result<Unit> = runCatching {
         val outputStream = context.contentResolver.openOutputStream(uri, "wt")
             ?: context.contentResolver.openOutputStream(uri, "w")
-            ?: throw IOException("Cannot open file for writing. Try Save As instead.")
+            ?: throw IOException("Cannot write to this file. Use Save as New File.")
         outputStream.use { stream ->
             stream.write(content.toByteArray(Charsets.UTF_8))
             stream.flush()
@@ -59,9 +55,9 @@ object FileHelper {
         return if (dotIndex > 0) {
             val base = originalName.substring(0, dotIndex)
             val ext = originalName.substring(dotIndex)
-            "${base}_edited$ext"
+            "${base}_copy$ext"
         } else {
-            "${originalName}_edited.txt"
+            "${originalName}_copy.txt"
         }
     }
 }

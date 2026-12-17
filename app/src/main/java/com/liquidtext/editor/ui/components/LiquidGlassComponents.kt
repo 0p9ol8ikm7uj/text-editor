@@ -1,11 +1,5 @@
 package com.liquidtext.editor.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,12 +17,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -40,103 +33,65 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.liquidtext.editor.ui.theme.LocalLiquidPalette
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
-fun LiquidGlassBackdrop(modifier: Modifier = Modifier) {
+fun MinimalCanvasBackdrop(modifier: Modifier = Modifier) {
     val palette = LocalLiquidPalette.current
-    val transition = rememberInfiniteTransition(label = "liquid_mesh")
 
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 22000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "mesh_phase"
-    )
-
-    Canvas(
-        modifier = modifier.background(palette.canvasBase)
-    ) {
+    Canvas(modifier = modifier.background(palette.canvasBase)) {
         val w = size.width
         val h = size.height
-        val orbAlpha = if (palette.isDark) 0.34f else 0.42f
 
-        val center1 = Offset(
-            x = w * (0.22f + 0.12f * cos(phase)),
-            y = h * (0.18f + 0.08f * sin(phase))
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(palette.orbPrimary.copy(alpha = orbAlpha), Color.Transparent),
-                center = center1,
-                radius = w * 0.78f
-            ),
-            radius = w * 0.78f,
-            center = center1
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to palette.canvasTopTint,
+                    0.38f to palette.canvasBase,
+                    1.0f to palette.canvasBase
+                )
+            )
         )
 
-        val center2 = Offset(
-            x = w * (0.82f + 0.10f * sin(phase * 1.1f)),
-            y = h * (0.48f + 0.12f * cos(phase * 0.9f))
-        )
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(palette.orbSecondary.copy(alpha = orbAlpha * 0.9f), Color.Transparent),
-                center = center2,
+                colors = listOf(palette.ambientWarmGlow, Color.Transparent),
+                center = Offset(w * 0.85f, h * 0.06f),
                 radius = w * 0.72f
             ),
             radius = w * 0.72f,
-            center = center2
-        )
-
-        val center3 = Offset(
-            x = w * (0.30f + 0.14f * sin(phase * 0.8f)),
-            y = h * (0.84f + 0.07f * cos(phase * 1.2f))
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(palette.orbTertiary.copy(alpha = orbAlpha * 0.85f), Color.Transparent),
-                center = center3,
-                radius = w * 0.68f
-            ),
-            radius = w * 0.68f,
-            center = center3
+            center = Offset(w * 0.85f, h * 0.06f)
         )
     }
 }
 
 @Composable
-fun LiquidGlassPanel(
+fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
-    elevated: Boolean = false,
-    borderWidth: Dp = 1.2.dp,
+    shape: Shape = RoundedCornerShape(24.dp),
+    strong: Boolean = false,
+    elevation: Dp = 14.dp,
+    borderWidth: Dp = 0.85.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     val palette = LocalLiquidPalette.current
-    val baseFill = if (elevated) palette.glassSurfaceElevated else palette.glassSurface
+    val fill = if (strong) palette.glassFillStrong else palette.glassFill
 
-    val sheenBrush = remember(palette) {
-        Brush.linearGradient(
-            colors = listOf(
-                palette.glassHighlightTop,
-                Color.Transparent,
-                palette.glassHighlightBottom
+    val topSheenBrush = remember(palette) {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to palette.glassSpecularTop,
+                0.42f to Color.Transparent,
+                1.0f to palette.glassSpecularBottom
             )
         )
     }
 
-    val borderBrush = remember(palette) {
-        Brush.linearGradient(
-            colors = listOf(
-                palette.glassBorderTop,
-                palette.glassBorderTop.copy(alpha = 0.15f),
-                palette.glassBorderBottom
+    val refractiveBorder = remember(palette) {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to palette.glassBorderTop,
+                0.45f to palette.glassBorderMid,
+                1.0f to palette.glassBorderBottom
             )
         )
     }
@@ -144,48 +99,49 @@ fun LiquidGlassPanel(
     Box(
         modifier = modifier
             .shadow(
-                elevation = if (elevated) 18.dp else 10.dp,
+                elevation = elevation,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (palette.isDark) 0.45f else 0.14f),
-                spotColor = Color.Black.copy(alpha = if (palette.isDark) 0.55f else 0.18f)
+                ambientColor = Color.Black.copy(alpha = if (palette.isDark) 0.55f else 0.08f),
+                spotColor = Color.Black.copy(alpha = if (palette.isDark) 0.65f else 0.12f)
             )
             .clip(shape)
-            .background(baseFill)
-            .drawBehind {
-                drawRect(brush = sheenBrush)
+            .background(fill)
+            .drawWithContent {
+                drawRect(brush = topSheenBrush)
+                drawContent()
             }
-            .border(width = borderWidth, brush = borderBrush, shape = shape),
+            .border(width = borderWidth, brush = refractiveBorder, shape = shape),
         content = content
     )
 }
 
 @Composable
-fun GlassIconButton(
+fun MinimalIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    tint: Color? = null,
-    active: Boolean = false
+    active: Boolean = false,
+    size: Dp = 38.dp,
+    iconSize: Dp = 19.dp
 ) {
     val palette = LocalLiquidPalette.current
-    val resolvedTint = when {
-        !enabled -> palette.textHint.copy(alpha = 0.45f)
-        tint != null -> tint
+    val tint = when {
+        !enabled -> palette.textMuted.copy(alpha = 0.45f)
         active -> palette.accent
         else -> palette.textPrimary
     }
 
     Box(
         modifier = modifier
-            .size(40.dp)
+            .size(size)
             .clip(CircleShape)
             .background(if (active) palette.accentSoft else Color.Transparent)
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = palette.accent),
+                indication = ripple(bounded = true, color = palette.textPrimary),
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
@@ -193,59 +149,40 @@ fun GlassIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = resolvedTint,
-            modifier = Modifier.size(20.dp)
+            tint = tint,
+            modifier = Modifier.size(iconSize)
         )
     }
 }
 
 @Composable
-fun GlassPillButton(
+fun PrimaryGlassActionPill(
     label: String,
-    icon: ImageVector,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    emphasized: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val palette = LocalLiquidPalette.current
-    val shape = RoundedCornerShape(50)
-
-    val bgColor = if (emphasized) palette.accent else palette.glassSurfaceElevated
-    val contentColor = if (emphasized) {
-        if (palette.isDark) Color(0xFF04101A) else Color.White
-    } else {
-        palette.textPrimary
-    }
+    val shape = CircleShape
 
     Row(
         modifier = modifier
             .clip(shape)
-            .background(bgColor)
-            .border(
-                width = 1.dp,
-                color = if (emphasized) Color.White.copy(alpha = 0.35f) else palette.glassBorderTop,
-                shape = shape
-            )
+            .background(palette.primaryPillBg)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true),
+                indication = ripple(bounded = true, color = palette.primaryPillContent),
                 onClick = onClick
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = contentColor,
-            modifier = Modifier.size(18.dp)
-        )
         Text(
             text = label,
-            color = contentColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold
+            color = palette.primaryPillContent,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.1.sp
         )
     }
 }

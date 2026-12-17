@@ -12,8 +12,8 @@ android {
         applicationId = "com.liquidtext.editor"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -28,7 +28,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Uses debug keystore so the built release APK can be installed directly without extra signing setup
             signingConfig = signingConfigs.getByName("debug")
         }
         debug {
