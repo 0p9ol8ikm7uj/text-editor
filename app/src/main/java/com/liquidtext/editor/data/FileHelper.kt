@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.IOException
+import java.util.Locale
 
 object FileHelper {
 
@@ -28,9 +29,9 @@ object FileHelper {
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             context.contentResolver.takePersistableUriPermission(uri, flags)
         } catch (_: SecurityException) {
-            // Provider grants session-scoped permissions only.
+            // Session-scoped permission only.
         } catch (_: IllegalArgumentException) {
-            // Non-persistable URI scheme.
+            // Non-persistable scheme.
         }
     }
 
@@ -43,7 +44,7 @@ object FileHelper {
     fun rewriteText(context: Context, uri: Uri, content: String): Result<Unit> = runCatching {
         val outputStream = context.contentResolver.openOutputStream(uri, "wt")
             ?: context.contentResolver.openOutputStream(uri, "w")
-            ?: throw IOException("Cannot write to this file. Use Save as New File.")
+            ?: throw IOException("Cannot write directly. Try Save as New File.")
         outputStream.use { stream ->
             stream.write(content.toByteArray(Charsets.UTF_8))
             stream.flush()
@@ -58,6 +59,15 @@ object FileHelper {
             "${base}_copy$ext"
         } else {
             "${originalName}_copy.txt"
+        }
+    }
+
+    fun formatByteSize(text: String): String {
+        val bytes = text.toByteArray(Charsets.UTF_8).size
+        return when {
+            bytes < 1024 -> "$bytes B"
+            bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
+            else -> String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
         }
     }
 }
